@@ -373,11 +373,7 @@ textarea{resize:vertical;min-height:58px;line-height:1.5}
   <div style="display:flex;flex-direction:column;gap:8px;padding:0 18px 14px">
   <button class="export-btn" id="pdf-btn" onclick="downloadPDF()" style="margin:0;width:100%">⬇&nbsp; Exportar como PDF</button>
   <button class="export-btn" id="png-btn" onclick="downloadPNG()" style="margin:0;width:100%;background:#1a6b5c">🖼&nbsp; Descargar como PNG</button>
-  <button class="export-btn" id="outlook-btn" onclick="sendOutlook()" style="margin:0;width:100%;background:#0078d4">✉&nbsp; Preparar envío Mail</button>
-  <div style="display:flex;align-items:flex-start;gap:6px;margin-top:6px;padding:8px 10px;background:#eff6ff;border-radius:8px;border:1px solid #bfdbfe">
-    <span style="font-size:13px;color:#2563eb;flex-shrink:0;margin-top:1px">ℹ️</span>
-    <span style="font-size:11px;color:#1e40af;line-height:1.4">Para que abra Outlook, ve a <strong>System Settings → Apps → Default Apps → Email</strong> y selecciona <strong>Microsoft Outlook</strong>.</span>
-  </div>
+  
 </div>
 </div>
 
@@ -1208,66 +1204,7 @@ async function downloadPNG() {
 // ─── Pre-convert store badge SVGs → PNG for html2canvas ───
 const BADGE_PNG = { appStore: null, playStore: null };
 
-async function sendOutlook() {
-  const btn = document.getElementById('outlook-btn');
-  const orig = btn.textContent;
-  btn.textContent = 'Preparando...'; btn.disabled = true;
 
-  try {
-    // 1. Capture and download PNG
-    const canvas = await captureNewsletter(2);
-    const filename = 'newsletter-' + (document.querySelector('.nl-sep-name')?.textContent || 'prisma').toLowerCase().replace(/\s+/g,'-') + '.png';
-
-    canvas.toBlob(function(blob) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-    }, 'image/png');
-
-    // 2. Build subject and open Outlook compose
-    const banner = document.querySelector('.nl-sep-name')?.textContent || 'Newsletter';
-    const titulo = document.getElementById('prev-titulo')?.textContent || '';
-    const subject = encodeURIComponent([banner, titulo].filter(Boolean).join(' | '));
-    setTimeout(() => { window.location.href = 'mailto:?subject=' + subject; }, 400);
-
-    // 3. Show step-by-step toast
-    const toast = document.createElement('div');
-    toast.innerHTML = [
-      '<div style="font-weight:700;margin-bottom:8px;font-size:13px">✉ Pasos para enviar en Mail</div>',
-      '<div style="font-size:12px;line-height:1.8;opacity:.92">',
-      '1. El PNG se descargó automáticamente<br>',
-      '2. Mail se abrirá con el asunto listo<br>',
-      '3. Agrega destinatarios<br>',
-      '4. Arrastra el PNG al cuerpo del mail',
-      '</div>'
-    ].join('');
-    toast.style.cssText = [
-      'position:fixed',
-      'bottom:32px',
-      'left:50%',
-      'transform:translateX(-50%)',
-      'background:#0078d4',
-      'color:#fff',
-      'padding:16px 24px',
-      'border-radius:14px',
-      'font-size:13px',
-      'z-index:9999',
-      'box-shadow:0 4px 24px rgba(0,0,0,.25)',
-      'min-width:280px',
-      'max-width:340px'
-    ].join(';');
-    document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 8000);
-
-  } catch(e) {
-    alert('Error: ' + e.message);
-  }
-
-  btn.textContent = orig; btn.disabled = false;
-}
 
 function svgImgToPng(svgUri, size) {
   return new Promise(resolve => {
