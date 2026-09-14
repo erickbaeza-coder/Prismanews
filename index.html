@@ -384,6 +384,24 @@ textarea{resize:vertical;min-height:58px;line-height:1.5}
 .tpl-chip.save:hover{background:#6D28D9}
 .tpl-chip .tpl-del{margin-left:4px;opacity:.5;font-size:9px}
 .tpl-chip .tpl-del:hover{opacity:1;color:#EF4444}
+.block-banner-row{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
+.block-banner-opt{width:28px;height:28px;border-radius:6px;border:1.5px solid #e2e5eb;cursor:pointer;padding:2px;display:flex;align-items:center;justify-content:center;transition:all .15s;background:#fff}
+.block-banner-opt:hover{border-color:#7C3AED}
+.block-banner-opt.active{border-color:#7C3AED;background:#f5f3ff;box-shadow:0 0 0 2px #7C3AED33}
+.block-banner-opt img{width:20px;height:20px;border-radius:4px;object-fit:contain}
+.block-banner-opt.global-opt{width:auto;padding:2px 8px;font-size:10px;color:#6b7280;gap:2px}
+.block-banner-opt.global-opt.active{color:#7C3AED;font-weight:600}
+.tpl-banner-grid{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.tpl-banner-chip{padding:4px 10px;border:1.5px solid #e2e5eb;border-radius:8px;font-size:11px;cursor:pointer;background:#fff;transition:all .15s;display:flex;align-items:center;gap:4px}
+.tpl-banner-chip:hover{border-color:#7C3AED}
+.tpl-banner-chip.selected{border-color:#7C3AED;background:#f5f3ff;color:#7C3AED;font-weight:600}
+.tpl-banner-chip img{width:16px;height:16px;border-radius:4px;object-fit:contain}
+.tpl-banner-chip .chip-check{font-size:10px;color:#7C3AED;display:none}
+.tpl-banner-chip.selected .chip-check{display:inline}
+.tpl-load-banner-grid{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.tpl-load-banner-btn{padding:6px 12px;border:1.5px solid #e2e5eb;border-radius:8px;font-size:12px;cursor:pointer;background:#fff;transition:all .15s;display:flex;align-items:center;gap:6px;font-family:inherit}
+.tpl-load-banner-btn:hover{border-color:#7C3AED;background:#f5f3ff}
+.tpl-load-banner-btn img{width:20px;height:20px;border-radius:4px;object-fit:contain}
 /* Template modal */
 .tpl-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;display:flex;align-items:center;justify-content:center}
 .tpl-modal{background:white;border-radius:16px;padding:24px;width:340px;max-width:90vw;box-shadow:0 12px 40px rgba(0,0,0,.2);font-family:inherit}
@@ -732,7 +750,7 @@ function makeTmplThumb(blocks) {
 
 // Default block states per type
 function defaultBlock(type, idx) {
-  if (type === 'std') return {type:'std', label:'Highlights', color:'#E53935', titulo:'', subtitulo:'', desc:'', img:null, img2:null, img3:null, mockupLayout:1, showText:true, textAlign:'left', freeImgCount:1, waPills:[{pill:'',text:''},{pill:'',text:''}], waBullets:''};
+  if (type === 'std') return {type:'std', blockBannerId:null, label:'Highlights', color:'#E53935', titulo:'', subtitulo:'', desc:'', img:null, img2:null, img3:null, mockupLayout:1, showText:true, textAlign:'left', freeImgCount:1, waPills:[{pill:'',text:''},{pill:'',text:''}], waBullets:''};
   if (type === 'gal2') return {type:'gal2', imgs:[null,null], tags:['','']};
   if (type === 'gal3') return {type:'gal3', label:'Nueva función', color:'#7C3AED', titulo:'', subtitulo:'', desc:'', imgs:[null,null,null], tags:['','','']};
 }
@@ -803,6 +821,14 @@ function addFuncBlock() {
 }
 function removeFuncBlock(i) {
   state.blocks.splice(i, 1);
+  var stdBlocks = state.blocks.filter(function(b){return b.type==='std'});
+  if (stdBlocks.length <= 1) {
+    stdBlocks.forEach(function(b){
+      b.blockBannerId = null;
+      b.blockPaisId = null;
+      b.blockIdioma = null;
+    });
+  }
   renderBlockForms(); renderPreview();
 }
 function setMockupLayout(i, n) {
@@ -816,6 +842,17 @@ function setTextAlign(i, align) {
   renderBlockForms(); renderPreview();
 }
 
+function setBlockBanner(i, bid) {
+  state.blocks[i].blockBannerId = bid;
+  if (bid && BANNER_DEFAULTS[bid]) {
+    state.blocks[i].blockPaisId = BANNER_DEFAULTS[bid].pais;
+    state.blocks[i].blockIdioma = BANNER_DEFAULTS[bid].idioma;
+  } else {
+    state.blocks[i].blockPaisId = null;
+    state.blocks[i].blockIdioma = null;
+  }
+  renderBlockForms(); renderPreview();
+}
 function setFreeImgCount(i, n) {
   state.blocks[i].freeImgCount = n;
   renderBlockForms(); renderPreview();
@@ -849,6 +886,38 @@ function parseMD(t) {
     .replace(/\n/g,'<br>');
 }
 
+function buildBlockBannerPicker(i, d) {
+  var stdCount = state.blocks.filter(function(b){return b.type==='std'}).length;
+  if (stdCount < 2) return '';
+  var currentBid = d.blockBannerId;
+  var html = '<div class="field" style="margin-bottom:10px">' +
+    '<label style="font-size:10px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.06em">Bandera del bloque</label>' +
+    '<div class="block-banner-row">' +
+    '<div class="block-banner-opt global-opt' + (!currentBid ? ' active' : '') + '" onclick="setBlockBanner(' + i + ',null)" title="Usar bandera global">\u{1F310} Global</div>';
+  BANNER_ORDER.forEach(function(bid) {
+    var b = LOGOS[bid];
+    html += '<div class="block-banner-opt' + (currentBid === bid ? ' active' : '') + '" onclick="setBlockBanner(' + i + ',\'' + bid + '\')" title="' + b.label + '"><img src="' + b.src + '" alt="' + b.label + '"></div>';
+  });
+  html += '</div></div>';
+  if (currentBid) {
+    var bd = BANNER_DEFAULTS[currentBid] || {};
+    var blockPais = d.blockPaisId || bd.pais || 'CL';
+    var blockIdioma = d.blockIdioma || bd.idioma || 'es';
+    html += '<div style="display:flex;gap:10px;margin-bottom:10px">';
+    html += '<div class="field" style="flex:1;margin-bottom:0"><label style="font-size:10px;font-weight:600;color:#6b7280">País</label><select onchange="state.blocks[' + i + '].blockPaisId=this.value;renderPreview()" style="font-size:12px;padding:4px 8px">';
+    PAISES.forEach(function(p) {
+      html += '<option value="' + p.id + '"' + (blockPais === p.id ? ' selected' : '') + '>' + p.flag + ' ' + p.name + '</option>';
+    });
+    html += '</select></div>';
+    html += '<div class="field" style="flex:1;margin-bottom:0"><label style="font-size:10px;font-weight:600;color:#6b7280">Idioma</label><select onchange="state.blocks[' + i + '].blockIdioma=this.value;renderPreview()" style="font-size:12px;padding:4px 8px">';
+    [['es','Español'],['pt','Português'],['en','English']].forEach(function(l) {
+      html += '<option value="' + l[0] + '"' + (blockIdioma === l[0] ? ' selected' : '') + '>' + l[1] + '</option>';
+    });
+    html += '</select></div>';
+    html += '</div>';
+  }
+  return html;
+}
 function renderBlockForms() {
   const c = document.getElementById('blocks-form');
   c.innerHTML = '';
@@ -865,6 +934,7 @@ function renderBlockForms() {
       const stdTotal = state.blocks.filter(b=>b.type==='std').length;
       inner += `<div class="sec-title-row" style="display:flex;align-items:center;margin-bottom:10px"><span style="color:${color};font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em">${t.funcBlock} ${i+1}</span>${stdTotal>1?`<button style="font-size:10px;font-weight:600;color:#ef4444;background:none;border:none;cursor:pointer;margin-left:auto" onclick="removeFuncBlock(${i})">✕ Eliminar</button>`:''}</div>
         <div class="block-card">
+          ` + buildBlockBannerPicker(i, d) + `
           <div class="field" style="margin-bottom:10px">
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#374151">
               <div onclick="state.blocks[${i}].showText=!state.blocks[${i}].showText;renderBlockForms();renderPreview()"
@@ -1231,6 +1301,19 @@ function renderPreview() {
           <div class="nl-block-subtitle">${d.subtitulo||`<span class="ph">Subtítulo</span>`}</div>
           <div class="nl-block-desc">${d.desc||`<span class="ph">Descripción de la funcionalidad...</span>`}</div>`;
       }
+      const blockBanner = d.blockBannerId ? LOGOS[d.blockBannerId] : null;
+      if (blockBanner) {
+        var bbPaisId = d.blockPaisId || (BANNER_DEFAULTS[d.blockBannerId] ? BANNER_DEFAULTS[d.blockBannerId].pais : null);
+        var bbPais = bbPaisId ? PAISES.find(function(p){return p.id===bbPaisId}) : null;
+        var bbFlag = bbPais ? bbPais.flag : '';
+        var sepBar = '<div class="nl-separator" style="margin:-4px -32px 12px;padding:12px 32px">' +
+          '<img class="nl-sep-logo" src="' + blockBanner.src + '" alt="' + blockBanner.label + '">' +
+          '<span class="nl-sep-name">' + blockBanner.label.toUpperCase() + '</span>' +
+          '<div class="nl-sep-line"></div>' +
+          '<span class="nl-sep-flag">' + bbFlag + '</span>' +
+        '</div>';
+        bEl.insertAdjacentHTML('beforeend', sepBar);
+      }
       const layout = (d.mockupLayout != null) ? d.mockupLayout : 1;
 
       if (layout === -1) {
@@ -1450,9 +1533,21 @@ function showSaveTemplateModal() {
   var overlay = document.createElement('div');
   overlay.className = 'tpl-modal-overlay';
   overlay.onclick = function(e) { if (e.target === overlay) overlay.remove(); };
+  var bannerChips = BANNER_ORDER.map(function(id) {
+    var b = LOGOS[id];
+    var isActive = id === state.bannerId;
+    return '<div class="tpl-banner-chip' + (isActive ? ' selected' : '') + '" data-bid="' + id + '" onclick="toggleTplBanner(this)">' +
+      '<img src="' + b.src + '" alt="' + b.label + '">' +
+      '<span>' + b.label + '</span>' +
+      '<span class="chip-check">\u2713</span>' +
+    '</div>';
+  }).join('');
   overlay.innerHTML = '<div class="tpl-modal">' +
     '<h3>Guardar como template</h3>' +
     '<input type="text" id="tpl-name-input" placeholder="Nombre del template..." autofocus>' +
+    '<div style="margin-top:10px;font-size:12px;font-weight:600;color:#374151">Banderas asociadas</div>' +
+    '<div class="tpl-banner-grid" id="tpl-banner-select">' + bannerChips + '</div>' +
+    '<div style="font-size:10px;color:#9ca3af;margin-bottom:8px">Selecciona las banderas donde aplica este template</div>' +
     '<div class="tpl-modal-btns">' +
       '<button class="btn-cancel" onclick="this.closest(\'.tpl-modal-overlay\').remove()">Cancelar</button>' +
       '<button class="btn-save" onclick="doSaveTemplate()">Guardar</button>' +
@@ -1461,14 +1556,23 @@ function showSaveTemplateModal() {
   document.body.appendChild(overlay);
   setTimeout(function(){ document.getElementById('tpl-name-input').focus(); }, 100);
 }
+function toggleTplBanner(el) {
+  el.classList.toggle('selected');
+}
 function doSaveTemplate() {
   var nameInput = document.getElementById('tpl-name-input');
   var name = nameInput ? nameInput.value.trim() : '';
   if (!name) { nameInput.style.borderColor = '#EF4444'; return; }
+  var selectedBanners = [];
+  document.querySelectorAll('#tpl-banner-select .tpl-banner-chip.selected').forEach(function(el) {
+    selectedBanners.push(el.dataset.bid);
+  });
+  if (!selectedBanners.length) selectedBanners = [state.bannerId];
   var tpl = {
     name: name,
     savedAt: Date.now(),
     formatId: state.formatId,
+    banners: selectedBanners,
     bannerId: state.bannerId,
     paisId: state.paisId,
     audiencia: state.audiencia,
@@ -1496,17 +1600,54 @@ function loadTemplate(idx) {
   var templates = getTemplates();
   var tpl = templates[idx];
   if (!tpl) return;
+  var banners = tpl.banners || [tpl.bannerId || 'jumbo'];
+  if (banners.length > 1) {
+    showBannerPicker(idx, banners);
+    return;
+  }
+  applyTemplate(tpl, banners[0]);
+}
+function showBannerPicker(idx, banners) {
+  var templates = getTemplates();
+  var tpl = templates[idx];
+  var overlay = document.createElement('div');
+  overlay.className = 'tpl-modal-overlay';
+  overlay.onclick = function(e) { if (e.target === overlay) overlay.remove(); };
+  var btns = banners.map(function(bid) {
+    var b = LOGOS[bid];
+    return '<button class="tpl-load-banner-btn" onclick="this.closest(\'.tpl-modal-overlay\').remove();applyTemplate(getTemplates()[' + idx + '],\'' + bid + '\')">' +
+      '<img src="' + b.src + '" alt="' + b.label + '">' +
+      '<span>' + b.label + '</span>' +
+    '</button>';
+  }).join('');
+  overlay.innerHTML = '<div class="tpl-modal">' +
+    '<h3>Selecciona la bandera</h3>' +
+    '<div style="font-size:12px;color:#6b7280;margin-bottom:10px">Template: ' + esc(tpl.name) + '</div>' +
+    '<div class="tpl-load-banner-grid">' + btns + '</div>' +
+    '<div class="tpl-modal-btns" style="margin-top:12px">' +
+      '<button class="btn-cancel" onclick="this.closest(\'.tpl-modal-overlay\').remove()">Cancelar</button>' +
+    '</div>' +
+  '</div>';
+  document.body.appendChild(overlay);
+}
+function applyTemplate(tpl, bannerId) {
   state.formatId = tpl.formatId || 'mailing';
-  state.bannerId = tpl.bannerId || 'jumbo';
-  state.paisId = tpl.paisId || 'CL';
+  state.bannerId = bannerId;
+  var defaults = BANNER_DEFAULTS[bannerId];
+  if (defaults) {
+    state.paisId = defaults.pais;
+    state.idioma = defaults.idioma;
+  } else {
+    state.paisId = tpl.paisId || 'CL';
+    state.idioma = tpl.idioma || 'es';
+  }
   state.audiencia = tpl.audiencia || '';
-  state.idioma = tpl.idioma || 'es';
   state.appVersion = tpl.appVersion || '2.5.0';
   state.kpiCount = tpl.kpiCount || 6;
   state.kpis = tpl.kpis || state.kpis;
   if (tpl.blocks) {
-    state.blocks = tpl.blocks.map(function(b, idx) {
-      var def = defaultBlock(b.type || 'std', idx);
+    state.blocks = tpl.blocks.map(function(b, i) {
+      var def = defaultBlock(b.type || 'std', i);
       return Object.assign(def, b);
     });
   }
@@ -1516,8 +1657,9 @@ function loadTemplate(idx) {
   el = document.getElementById('audiencia'); if (el) el.value = state.audiencia;
   el = document.getElementById('idioma'); if (el) el.value = state.idioma;
   el = document.getElementById('pais'); if (el) el.value = state.paisId;
+  applyLanguage(state.idioma);
   renderFormatPicker(); renderBannerGrid(); renderKpiForm(); renderBlockForms(); renderPreview();
-  showWarnToast('✓ Template "' + tpl.name + '" cargado');
+  showWarnToast('✓ Template "' + tpl.name + '" · ' + (LOGOS[bannerId]?.label || bannerId));
 }
 function deleteTemplate(idx, e) {
   e.stopPropagation();
@@ -1533,8 +1675,10 @@ function renderTemplateBar() {
   if (!bar) return;
   var templates = getTemplates();
   var chips = templates.map(function(t, i) {
-    return '<button class="tpl-chip" onclick="loadTemplate(' + i + ')" title="' + esc(t.name) + '">' +
-      esc(t.name.length > 18 ? t.name.substring(0,16) + '…' : t.name) +
+    var bc = t.banners ? t.banners.length : 1;
+    var badge = bc > 1 ? ' <span style="font-size:9px;opacity:.6">(' + bc + ')</span>' : '';
+    return '<button class="tpl-chip" onclick="loadTemplate(' + i + ')" title="' + esc(t.name) + (bc > 1 ? ' · ' + bc + ' banderas' : '') + '">' +
+      esc(t.name.length > 18 ? t.name.substring(0,16) + '…' : t.name) + badge +
       '<span class="tpl-del" onclick="deleteTemplate(' + i + ',event)">✕</span>' +
     '</button>';
   }).join('');
